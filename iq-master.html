@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IQ Master</title>
+<style>
+:root{--blue:#1446d8;--deep:#0a1f66;--pale:#e8eeff;--bg:#fff;--ink:#0a1f66;--on:#fff;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;max-width:440px;margin:auto;padding:16px;min-height:100vh;text-align:center}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:20px;font-weight:700}
+button{font:inherit;font-weight:700;border:2px solid var(--blue);background:var(--bg);color:var(--blue);border-radius:12px;padding:10px 16px;cursor:pointer}
+button.main,.opt:active{background:var(--blue);color:var(--on)}
+button:disabled{opacity:.35}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1{font-size:4rem;font-weight:900;color:var(--blue);direction:ltr;margin:48px 0 32px}
+h1 b{display:inline-block;background:var(--blue);color:var(--on);border-radius:16px;padding:0 14px;margin-left:10px}
+.stack{display:grid;gap:12px}
+.map{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.map button{aspect-ratio:1;font-size:1.5rem;padding:4px}
+.map small{display:block;font-size:.8rem}
+h2{font-size:1.3rem;line-height:1.7;margin:16px 0 20px}
+.big{font-size:2.6rem;font-weight:900;letter-spacing:4px;direction:ltr;min-height:70px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;direction:ltr}
+.grid button{font-size:1.8rem}
+.sw{width:52px;height:52px;border-radius:50%;padding:0;border-width:3px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#msg{min-height:56px;margin:16px 0;background:var(--pale);border-radius:12px;padding:14px}
+#msg:empty{visibility:hidden}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const T={
+ar:{play:"ابدأ اللعب",shop:"المتجر",lang:"English",back:"رجوع",hint:"تلميح",coins:"العملات",hints:"التلميحات",buy:"اشتر تلميحاً (30 عملة)",poor:"عملاتك لا تكفي",no:"حاول مرة أخرى",win:"أحسنت!",next:"التالي",go:"ابدأ",late:"انتهى الوقت",soon:"هذا النموذج يضم 7 مراحل من 100",
+names:["ذكاء","رياضيات","صور","خداع","ذاكرة","كلمات","سرعة","فوازير"]},
+en:{play:"Play",shop:"Shop",lang:"العربية",back:"Back",hint:"Hint",coins:"Coins",hints:"Hints",buy:"Buy a hint (30 coins)",poor:"Not enough coins",no:"Try again",win:"Well done!",next:"Next",go:"Start",late:"Time is up",soon:"This prototype has 7 of 100 levels",
+names:["Logic","Math","Picture","Trick","Memory","Words","Speed","Riddles"]}};
+const TR={ar:`كم مرة يمكنك طرح 5 من 25؟|مرة واحدة|5 مرات|4 مرات|بعد أول طرح لم يعد العدد 25
+كم شهراً فيه 28 يوماً؟|12|1|2|كل الشهور تصل إلى 28
+تجاوزت صاحب المركز الثاني في سباق، فما مركزك؟|الثاني|الأول|الثالث|أخذت مكانه
+أيهما أثقل: كيلو حديد أم كيلو قطن؟|متساويان|الحديد|القطن|انظر إلى الوزن
+لدى مزارع 17 خروفاً، ماتت كلها إلا 9. كم بقي؟|9|8|17|اقرأ: إلا 9
+أطفأت 3 شمعات من 10 مشتعلة. كم شمعة تبقى في النهاية؟|3|7|10|المشتعلة تذوب
+تأخذ 3 حبوب، حبة كل نصف ساعة. كم تستغرق؟|ساعة|ساعة ونصف|3 ساعات|الأولى في الدقيقة صفر
+أبو سعيد له 3 أبناء: ربيع وصيف و… من الثالث؟|سعيد|خريف|شتاء|اقرأ أول السؤال
+5 آلات تصنع 5 قطع في 5 دقائق. كم تحتاج 100 آلة لصنع 100 قطعة؟|5 دقائق|100 دقيقة|20 دقيقة|كل آلة تصنع قطعة
+مضرب وكرة بـ110، والمضرب أغلى من الكرة بـ100. بكم الكرة؟|5|10|15|اجمع السعرين للتأكد
+نبات يتضاعف يومياً ويملأ البركة في 48 يوماً. متى يملأ نصفها؟|يوم 47|يوم 24|يوم 46|ارجع يوماً واحداً
+قطار كهربائي يتجه شمالاً والرياح شرقية. أين يذهب دخانه؟|لا دخان له|غرباً|جنوباً|إنه كهربائي
+أخذت تفاحتين من 3 تفاحات. كم تفاحة معك؟|2|1|3|السؤال عما معك
+كم قصة تحتاج لتقسيم خشبة إلى 10 قطع؟|9|10|11|جرّب مع قطعتين`,
+en:`How many times can you subtract 5 from 25?|Once|5 times|4 times|After that it is not 25
+How many months have 28 days?|12|1|2|Every month reaches 28
+You pass the runner in second place. Your place?|Second|First|Third|You took their spot
+Heavier: a kilo of iron or of cotton?|Equal|Iron|Cotton|Look at the weight
+A farmer has 17 sheep; all but 9 die. How many remain?|9|8|17|Read "all but 9"
+You blow out 3 of 10 lit candles. How many remain at the end?|3|7|10|Lit ones melt away
+Take 3 pills, one every half hour. How long?|1 hour|1.5 hours|3 hours|The first is at minute zero
+Sam's dad has 3 sons: Spring, Summer and…?|Sam|Autumn|Winter|Read the start
+5 machines make 5 parts in 5 minutes. 100 machines, 100 parts?|5 minutes|100 minutes|20 minutes|One part per machine
+A bat and ball cost 110; the bat is 100 more. Ball price?|5|10|15|Check the total
+A lily doubles daily and fills a pond in 48 days. Half full?|Day 47|Day 24|Day 46|Go back one day
+An electric train heads north in an east wind. Where is its smoke?|No smoke|West|South|It is electric
+You take 2 apples from 3. How many do you have?|2|1|3|What you have
+How many cuts make 10 pieces from a log?|9|10|11|Try with 2 pieces`};
+const W={ar:"قمر:يضيء ليلاً,باب:ندخل منه,بحر:ماؤه مالح,جبل:مرتفع جداً,كتاب:نقرأ فيه,شجرة:لها أغصان,ساعة:تعرف بها الوقت,حديقة:فيها زهور,طائرة:تحلق في السماء,مدرسة:نتعلم فيها,مفتاح:يفتح القفل,برتقال:فاكهة حمضية,مستشفى:يعالج المرضى,مكتبة:بيت الكتب",
+en:"SUN:shines by day,CAT:says meow,BOOK:you read it,MOON:shines at night,TREE:has branches,CLOCK:tells time,RIVER:flows to the sea,GARDEN:has flowers,PLANET:orbits a star,SCHOOL:where we learn,JOURNEY:a long trip,LIBRARY:home of books,HOSPITAL:treats patients,MOUNTAIN:very high"};
+const N={ar:["أحمد","سالم","خالد","ماجد","فهد","نواف","بدر"],en:["Adam","Sam","Ken","Max","Leo","Ian","Tom"]};
+const RD=`شيء له أسنان ولا يعض|المشط|المنشار الغاضب|التمساح;What has teeth but never bites?|A comb|A shark|A crocodile
+شيء كلما أخذت منه كبر|الحفرة|الكعكة|المال;What grows the more you take from it?|A hole|A cake|Money
+له عين واحدة ولا يرى|الإبرة|القرصان|الكاميرا;What has one eye but cannot see?|A needle|A pirate|A camera
+يكتب ولا يقرأ|القلم|المعلم|الكتاب;What writes but cannot read?|A pen|A teacher|A book
+يمشي بلا أرجل ويبكي بلا عيون|السحاب|النهر|الظل;It flies without wings and cries without eyes|A cloud|A river|A shadow
+شيء تملكه ويستخدمه غيرك أكثر منك|اسمك|هاتفك|بيتك;Yours, but others use it more|Your name|Your phone|Your house
+كلما زاد قلّت رؤيتك|الظلام|الضوء|النظر;The more of it, the less you see|Darkness|Light|Glasses
+له رقبة بلا رأس|الزجاجة|الزرافة|القميص المطوي;It has a neck but no head|A bottle|A giraffe|A snake
+يسمع بلا أذن ويتكلم بلا لسان|الصدى|الراديو|الببغاء;Speaks without a mouth, hears without ears|An echo|A radio|A parrot
+إذا نطقت اسمه كسرته|الصمت|الزجاج|السر;Say its name and you break it|Silence|Glass|A secret
+يتبعك في النور ويختفي في الظلام|ظلك|القمر|صديقك;Follows you in light, hides in dark|Your shadow|The moon|A friend
+له أوراق وليس نباتاً|الكتاب|الشجرة|الوردة;It has leaves but is not a plant|A book|A tree|A rose
+يقرصك ولا تراه|الجوع|النمل|العقرب;It pinches you but is never seen|Hunger|An ant|A crab
+له عقارب ولا يلدغ|الساعة|الصحراء|العنكبوت;It has hands but cannot clap|A clock|A statue|A baby
+يرتفع ولا ينزل أبداً|العمر|الدخان|المطر;Goes up and never comes down|Your age|A kite|Rain
+بيت بلا أبواب ولا نوافذ|البيضة|الخيمة|الكهف;A house with no doors or windows|An egg|A tent|A cave
+تراه في الليل ثلاث مرات وفي النهار مرة|حرف اللام|القمر|النجم;Once in a minute, twice in a moment|The letter M|A second|A star
+يحملك وتحمله|الحذاء|السرير|الكرسي;You carry it and it carries you|Shoes|A bed|A chair
+أخت خالك وليست خالتك|أمك|عمتك|جدتك;Your uncle's sister, but not your aunt|Your mother|Your cousin|Your grandma
+يدور حول البيت ولا يتحرك|السور|الهواء|القط;Goes around the house but never moves|A fence|The wind|A cat
+ينام ولا يقوم من فراشه|النهر|الطفل|الدب;It has a bed but never sleeps|A river|A baby|A bear
+كله ثقوب ويحفظ الماء|الإسفنج|الشبكة|المصفاة;Full of holes but holds water|A sponge|A net|A sieve
+تذبحه وتبكي عليه|البصل|الديك|البطيخ;You cut it and then you cry|An onion|A cake|A melon
+لا يبتل ولو دخل الماء|الضوء|الحجر|السمك;Goes into water and stays dry|Light|A stone|A fish
+له مدن بلا بيوت|الخريطة|الصحراء|الحلم;It has cities but no houses|A map|A desert|A dream`.split("\n").map(x=>x.split(";").map(y=>y.split("|")));
+const G={ar:"🍎 تفاح 🍌 موز 🍇 عنب 🍓 فراولة",en:""};
+const CAT={ar:[["تفاح","موز","عنب","مانجو"],["أسد","نمر","فيل","حصان"],["سيارة","قطار","طائرة","سفينة"],["كرسي","طاولة","سرير","خزانة"]],en:[["Apple","Banana","Grape","Mango"],["Lion","Tiger","Horse","Elephant"],["Car","Train","Plane","Ship"],["Chair","Table","Bed","Sofa"]]};
+const SPEC=[];const add=(t,n)=>{for(let j=0;j<n;j++)SPEC.push({t,j,at:(j+.5)/n+t/1000})};
+add(7,RD.length);add(3,14);add(5,14);add(2,6);add(4,6);add(6,4);add(1,31);SPEC.sort((a,b)=>a.at-b.at);SPEC.length=100;
+function gen(i,l){let z=i*7919+13;const R=n=>(z=(z*48271)%2147483647)%n;const mix=a=>{for(let j=a.length-1;j>0;j--){const x=R(j+1);[a[j],a[x]]=[a[x],a[j]]}return a};
+const ar=l=="ar",{t,j}=SPEC[i];const pick=(q,good,bad,tip)=>{const o=mix([good,...bad]);return[q,o,o.indexOf(good),tip]};
+const near=(q,v,tip)=>pick(q,v,[v+1+R(2),v-1-R(2)],tip);
+if(t==7){const [q,g,b,c]=RD[j][ar?0:1];return pick(q,g,[b,c],(ar?"يبدأ بـ ":"Starts with ")+g.slice(0,ar?3:2))}
+if(t==3){const [q,g,b,c,h]=TR[l].split("\n")[j].split("|");return pick(q,g,[b,c],h)}
+if(t==5){const [w,c]=W[l].split(",")[j].split(":");let x=mix([...w]).join("");if(x==w)x=w.slice(1)+w[0];return[(ar?"رتّب الحروف: ":"Unscramble: ")+c,x,w,(ar?"يبدأ بحرف ":"Starts with ")+w[0]]}
+if(t==2){const n=28+j*4,pr=[["🙂","🙃"],["🕐","🕑"],["🌕","🌖"],["🐶","🐺"],["◴","◵"],["▚","▞"]][j],pos=R(n);return[ar?"اضغط على المختلف":"Tap the odd one",{n,pos,pr},0,(ar?"ابحث في الصف ":"Look in row ")+((pos/4|0)+1)]}
+if(t==6){const n=5+j,max=50+j*30;return[ar?`حل ${n} مسائل في ${n*3} ثانية`:`Solve ${n} sums in ${n*3} seconds`,{n,max},0,ar?"اجمع الآحاد أولاً":"Add the ones first"]}
+if(t==4){const len=6+(j/2|0),pool=j%3==1?["🍎","🚗","⚽","🐱","🌙","🔑","🎈","🐟"]:[..."123456789"];const a=mix([...pool]).slice(0,len),str=x=>x.join(""),rev=j%3==2;const sw=(x,y)=>{const c=[...a];[c[x],c[y]]=[c[y],c[x]];return c};
+const f=x=>`<bdi dir="ltr">${str(rev?[...x].reverse():x)}</bdi>`;return[...pick(rev?(ar?"احفظ ثم اختر الترتيب المعكوس":"Memorize, then pick it REVERSED"):(ar?"احفظ الترتيب ثم اختره":"Memorize the order, then pick it"),f(a),[f(sw(0,1)),f(sw(len-2,len-1))],ar?"ركز على الأول والأخير":"Watch the first and last"),`<bdi dir="ltr">${str(a)}</bdi>`]}
+const m=j%11,k=j/11|0,a=6+R(7)+k*4,b=4+R(6)+k*3;
+if(m==0){const d=ar?["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],x=R(7),n=a*7+b*3;return pick(ar?`اليوم ${d[x]}. ما اليوم بعد ${n} يوماً؟`:`Today is ${d[x]}. What day is it in ${n} days?`,d[(x+n)%7],[d[(x+n+1)%7],d[(x+n+6)%7]],ar?"كل 7 أيام يتكرر اليوم":"Days repeat every 7")}
+if(m==1)return near(`<bdi dir="ltr">🍎+🍎=${2*a}<br>🍎+🍌=${a+b}<br>🍎+🍌×🍎=?</bdi>`,a+b*a,ar?"الضرب قبل الجمع":"Multiply before adding");
+if(m==2){const c=2+R(4);return pick(`<bdi dir="ltr">${a} ▢ ${b} ▢ ${c} = ${a*b-c}</bdi>`,"× ثم −".replace("ثم",ar?"ثم":"then"),[ar?"+ ثم ×":"+ then ×",ar?"× ثم +":"× then +"],ar?"جرّب بالترتيب":"Try in order")}
+if(m==3){const d=ar?["الشمال","الشرق","الجنوب","الغرب"]:["North","East","South","West"],n=5+k+R(2);let h=0,turn=[];for(let x=0;x<n;x++){const r=R(2);h+=r?1:3;turn.push(r?(ar?"يمين":"right"):(ar?"يسار":"left"))}return pick((ar?"تتجه شمالاً ثم تستدير: ":"You face north, then turn: ")+turn.join(ar?"، ":", "),d[h%4],[d[(h+1)%4],d[(h+2)%4]],ar?"تخيّل البوصلة":"Picture a compass")}
+if(m==4){const c=mix([0,1,2,3]),x=CAT[l][c[0]],odd=CAT[l][c[1]][R(4)];return pick(ar?"أيّها لا ينتمي للمجموعة؟":"Which one does not belong?",odd,mix([...x]).slice(0,3),ar?"ثلاثة من نوع واحد":"Three share a kind")}
+if(m==5){const price=a+b,paid=price*3+b*5;return near(ar?`اشتريت 3 قطع، سعر الواحدة ${price}، ودفعت ${paid}. كم الباقي؟`:`You buy 3 items at ${price} each and pay ${paid}. Change?`,b*5,ar?"اضرب ثم اطرح":"Multiply, then subtract")}
+if(m==6){const h=1+R(12),add=a*5+b*7,f=x=>(x-1)%12+1;return near(ar?`الساعة الآن ${h}. كم تكون بعد ${add} ساعة؟`:`It is ${h} o'clock. What hour in ${add} hours?`,f(h+add),ar?"الساعة تدور كل 12":"The clock wraps at 12")}
+if(m==7){const set=mix(["🍓","🍒","🍅"]),x=mix([...Array(a+3).fill(set[0]),...Array(b+4).fill(set[1]),...Array(5+k).fill(set[2])]);return near((ar?`كم ${set[0]} هنا؟`:`How many ${set[0]} are here?`)+`<br>${x.join(" ")}`,a+3,ar?"عدّ صفاً صفاً":"Count row by row")}
+if(m==8){const son=a;return near(ar?`عمر الأب ${son*3} وعمر ابنه ${son}. بعد كم سنة يصبح عمر الأب ضعف عمر ابنه؟`:`Dad is ${son*3}, son is ${son}. In how many years will dad be twice his age?`,son,ar?"العمران يزيدان معاً":"Both get older")}
+if(m==9){const names=mix([...N[l]]).slice(0,3);return pick(ar?`${names[0]} وصل قبل ${names[1]}، و${names[2]} وصل بعد ${names[1]}. من الأخير؟`:`${names[0]} arrived before ${names[1]}; ${names[2]} after ${names[1]}. Who was last?`,names[2],[names[0],names[1]],ar?"رتّب الوصول":"Order the arrivals")}
+const q=[a];for(let x=1;x<5;x++)q.push(k?q[x-1]*2+b+x:q[x-1]+b+x*x);const v=q.pop();return near((ar?"أكمل: ":"Complete: ")+`<bdi dir="ltr">${q.join(", ")}, ?</bdi>`,v,ar?"لاحظ الفرق":"Watch the gaps")}
+const L=Array.from({length:100},(_,i)=>({ar:gen(i,"ar"),en:gen(i,"en")}));
+let S={lang:"ar",coins:50,hints:2,stars:[0,0,0,0,0,0,0]};
+try{S={...S,...JSON.parse(localStorage.getItem("mindx2")||"{}")}}catch(e){}
+S.stars=Array.from({length:100},(_,i)=>S.stars[i]||0);
+/* [خلفية، نص، لون الأزرار، صندوق الرسائل، نص الأزرار الممتلئة] */
+const TH=[["#ffffff","#0a1f66","#1446d8","#e8eeff","#ffffff"],["#1446d8","#ffffff","#ffffff","#0d33a3","#1446d8"],["#000000","#ffffff","#ffffff","#222222","#000000"],["#ffffff","#000000","#000000","#eeeeee","#ffffff"],["#1b0f33","#f3ecff","#b794ff","#33205c","#1b0f33"],["#06231a","#eafff5","#3ddc97","#0f3d2e","#06231a"],["#17130a","#fff6d8","#f2c14e","#332a14","#17130a"],["#fff0f5","#5c0f2e","#c2185b","#ffdbe8","#ffffff"]];
+function theme(){(TH[S.theme||0]).forEach((c,i)=>document.documentElement.style.setProperty(["--bg","--ink","--blue","--pale","--on"][i],c))}
+theme();
+const save=()=>{try{localStorage.setItem("mindx2",JSON.stringify(S))}catch(e){}};
+let timers=[],cur=0,miss=0,done=false,used=false;
+const app=document.getElementById("app"),t=()=>T[S.lang];
+const stop=()=>{timers.forEach(clearTimeout);timers=[]};
+const el=id=>document.getElementById(id);
+function btn(label,fn,cls){const b=document.createElement("button");b.innerHTML=label;b.className=cls||"";b.onclick=fn;return b}
+function page(back,self){stop();document.documentElement.lang=S.lang;document.documentElement.dir=S.lang=="ar"?"rtl":"ltr";app.innerHTML="";
+const h=document.createElement("header");if(back)h.append(btn(t().back,back));
+h.append(btn(t().lang,()=>{S.lang=S.lang=="ar"?"en":"ar";save();self()}));
+h.insertAdjacentHTML("beforeend",`<span>🪙 ${S.coins} &nbsp; 💡 ${S.hints}</span>`);app.append(h)}
+function box(cls,html){const d=document.createElement("div");d.className=cls;d.innerHTML=html||"";app.append(d);return d}
+function home(){page(null,home);app.insertAdjacentHTML("beforeend","<h1 style=font-size:2.8rem>IQ<b>Master</b></h1>");box("stack").append(btn(t().play,map,"main"),btn(t().shop,shop));box("",`<p style="margin:24px 0 12px">${S.lang=="ar"?"لون الخلفية":"Background color"}</p>`);const r=box("row");TH.forEach((c,i)=>{const b=btn((S.theme||0)==i?"✓":"",()=>{S.theme=i;save();theme();home()},"sw");b.style.background=c[0];b.style.color=c[2];b.style.borderColor=c[2];b.setAttribute("aria-label",(i+1)+"");r.append(b)})}
+function shop(){page(home,shop);box("",`<h2>${t().shop}</h2>`);const m=()=>el("msg");
+box("stack").append(btn(t().buy,()=>{if(S.coins<30){m().textContent=t().poor;return}S.coins-=30;S.hints++;save();shop()},"main"));box("").id="msg"}
+function map(){page(home,map);const g=box("map");L.forEach((_,i)=>{const b=btn(`${i+1}<small>${t().names[SPEC[i].t]}</small><small>${"★".repeat(S.stars[i])}${"☆".repeat(3-S.stars[i])}</small>`,()=>level(i));b.disabled=i>0&&!S.stars[i-1];g.append(b)});const last=[...g.children].filter(b=>!b.disabled).pop();last.scrollIntoView({block:"center"})}
+function level(i,keep){if(!keep){miss=0;used=false}cur=i;done=false;page(map,()=>level(i,true));const [q,opts,ans,tip]=L[i][S.lang];
+box("",`<h2>${q}</h2>`);const area=box("");const msg=box("");msg.id="msg";if(used)msg.textContent=tip;
+box("row").append(btn("💡 "+t().hint,()=>{if(done)return;if(!used){if(!S.hints){msg.textContent=t().poor;return}S.hints--;used=true;save();app.querySelector("header span").innerHTML=`🪙 ${S.coins} &nbsp; 💡 ${S.hints}`}msg.textContent=tip}));
+const row=()=>{const d=document.createElement("div");d.className="row";area.append(d);return d};
+const wrong=()=>{if(done)return;miss++;msg.textContent=t().no};
+const choices=()=>{const r=row();opts.forEach((o,k)=>r.append(btn(o,()=>k==ans?win():wrong(),"opt")))};
+const type=SPEC[i].t;
+if(type==2){area.className="grid";for(let k=0;k<opts.n;k++)area.append(btn(opts.pr[k==opts.pos?1:0],()=>k==opts.pos?win():wrong()))}
+else if(type==4){area.innerHTML=`<div class="big">${L[i][S.lang][4]}</div>`;timers.push(setTimeout(()=>{area.innerHTML="";choices()},2200+SPEC[i].j*150))}
+else if(type==5){let w="";area.innerHTML='<div class="big" style="direction:inherit;letter-spacing:0"></div>';const out=area.firstChild,r=row();
+const reset=()=>{w="";out.textContent="";r.querySelectorAll("button").forEach(b=>b.disabled=false)};
+[...opts].forEach(c=>{const b=btn(c,()=>{if(done)return;b.disabled=true;w+=c;out.textContent=w;if(w.length==ans.length){if(w==ans)win();else{wrong();timers.push(setTimeout(reset,600))}}},"opt");r.append(b)})}
+else if(type==6){const start=()=>{area.innerHTML="";let n=0;msg.textContent="";const q2=document.createElement("div");q2.className="big";area.append(q2);const r=row();
+const fail=m=>{stop();miss++;msg.textContent=m;area.innerHTML="";area.append(btn(t().go,start,"main"))};
+const ask=()=>{const a=5+Math.random()*opts.max|0,b=5+Math.random()*opts.max|0,s=a+b;q2.textContent=`${a} + ${b}`;r.innerHTML="";[s,s+1+(Math.random()*3|0),s-10].sort(()=>Math.random()-.5).forEach(v=>r.append(btn(v,()=>{if(v!=s)return fail(t().no);++n==opts.n?win():ask()},"opt")))};
+ask();timers.push(setTimeout(()=>fail(t().late),opts.n*3000))};area.append(btn(t().go,start,"main"))}
+else choices();
+function win(){if(done)return;done=true;stop();const s=Math.max(1,3-miss-(used?1:0));const gain=Math.max(0,s-S.stars[i])*10;S.stars[i]=Math.max(S.stars[i],s);S.coins+=gain;save();
+msg.innerHTML=`<b>${t().win}</b><br>${"★".repeat(s)}${"☆".repeat(3-s)} &nbsp; +${gain} 🪙<br><br>`;msg.append(btn(t().next,()=>i<99?level(i+1):map(),"main"));area.style.pointerEvents="none";msg.scrollIntoView({block:"nearest"})}}
+home();
+</script>
+</body>
+</html>
